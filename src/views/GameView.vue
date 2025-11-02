@@ -10,6 +10,11 @@ import ConfettiLayer from '../components/decor/ConfettiLayer.vue';
 import { useGameStore } from '../stores/gameStore';
 import { useAudioEngine } from '../composables/useAudioEngine';
 import type { Challenge, ChallengeType } from '../types/game';
+import {
+  pickRandomChallenge,
+  generateRandomPlayerMix,
+  resolveSafeTimerDuration
+} from './gameView.helpers';
 
 const router = useRouter();
 const store = useGameStore();
@@ -32,10 +37,9 @@ const previewPlayers = ref<PreviewPlayer[]>([]);
 const winnerSelectionOpen = ref(false);
 const winnerSelection = ref<string[]>([]);
 const muted = ref(false);
-const safeTimerDuration = computed(() => {
-  const value = Number(store.currentTimerLimit ?? store.settings.timerSeconds ?? 0);
-  return Number.isFinite(value) && value > 0 ? value : 60;
-});
+const safeTimerDuration = computed(() =>
+  resolveSafeTimerDuration(store.currentTimerLimit, store.settings.timerSeconds)
+);
 
 let challengeInterval: number | null = null;
 let challengeTimeout: number | null = null;
@@ -43,39 +47,10 @@ let playerInterval: number | null = null;
 let playerTimeout: number | null = null;
 const raf = ref<number | null>(null);
 
-const randomChallenge = () => {
-  if (!store.challenges.length) return null;
-  const index = Math.floor(Math.random() * store.challenges.length);
-  return store.challenges[index];
-};
+const randomChallenge = () => pickRandomChallenge(store.challenges);
 
-const randomPlayerMix = (type: ChallengeType) => {
-  if (!enabledPlayers.value.length) {
-    return [
-      { id: `none-${Math.random()}`, name: '???', sprite: '', color: '#eee', accent: '#fff' }
-    ];
-  }
-  const pool = [...enabledPlayers.value].sort(() => Math.random() - 0.5);
-  const min = type === 'individual' ? 1 : 2;
-  const max = type === 'individual' ? 1 : Math.min(4, pool.length);
-  if (max < min) {
-    return pool.slice(0, max).map((player) => ({
-      id: `${player.id}-${Math.random()}`,
-      name: player.name,
-      sprite: player.sprite,
-      color: player.color,
-      accent: player.accent
-    }));
-  }
-  const count = Math.min(max, Math.max(min, Math.floor(Math.random() * (max - min + 1)) + min));
-  return pool.slice(0, count).map((player) => ({
-    id: `${player.id}-${Math.random()}`,
-    name: player.name,
-    sprite: player.sprite,
-    color: player.color,
-    accent: player.accent
-  }));
-};
+const randomPlayerMix = (type: ChallengeType) =>
+  generateRandomPlayerMix(enabledPlayers.value, type);
 
 const updateFakeChallenge = () => {
   rollingChallenge.value = randomChallenge();

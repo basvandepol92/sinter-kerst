@@ -4,5 +4,5 @@
     "composite": false,
     "types": ["vite/client"]
   },
-  "include": ["src/**/*", "env.d.ts"]
+  "include": ["src/**/*", "env.d.ts", "tests/**/*"]
 }

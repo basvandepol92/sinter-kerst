@@ -5,6 +5,14 @@ import AppCard from '../components/ui/AppCard.vue';
 import AppButton from '../components/ui/AppButton.vue';
 import { useGameStore } from '../stores/gameStore';
 import type { Challenge, ChallengeType } from '../types/game';
+import {
+  defaultChallengeForm,
+  filterChallenges,
+  validateChallenge,
+  prepareChallenge,
+  isValidChallengeEntry,
+  computeTimerOverride
+} from './challengeManager.helpers';
 
 const store = useGameStore();
 const router = useRouter();
@@ -12,35 +20,17 @@ const router = useRouter();
 const filterType = ref<'all' | ChallengeType>('all');
 const search = ref('');
 
-const defaultForm: Challenge = {
-  id: '',
-  title: '',
-  description: '',
-  type: 'individual',
-  minPlayers: 1,
-  maxPlayers: 1,
-  timerOverrideSeconds: null
-};
-
-const form = reactive<Challenge>({ ...defaultForm });
+const form = reactive<Challenge>({ ...defaultChallengeForm() });
 const editingId = ref<string | null>(null);
 const formErrors = ref<string>('');
 
-const filteredChallenges = computed(() => {
-  return store.challenges.filter((challenge) => {
-    const passType = filterType.value === 'all' || challenge.type === filterType.value;
-    const term = search.value.trim().toLowerCase();
-    const passSearch =
-      term === '' ||
-      challenge.title.toLowerCase().includes(term) ||
-      challenge.description.toLowerCase().includes(term);
-    return passType && passSearch;
-  });
-});
+const filteredChallenges = computed(() =>
+  filterChallenges(store.challenges, filterType.value, search.value)
+);
 
 const resetForm = () => {
   Object.assign(form, {
-    ...defaultForm,
+    ...defaultChallengeForm(),
     id: `custom-${Date.now()}`
   });
   editingId.value = null;
@@ -61,31 +51,8 @@ const editChallenge = (challenge: Challenge) => {
   editingId.value = challenge.id;
 };
 
-const validateForm = () => {
-  if (!form.id.trim() || !form.title.trim()) return 'Id en titel zijn verplicht.';
-  if (!form.description.trim()) return 'Beschrijving ontbreekt.';
-  return '';
-};
-
-const prepareChallenge = (challenge: Challenge): Challenge => {
-  if (challenge.type === 'individual') {
-    return {
-      ...challenge,
-      minPlayers: 1,
-      maxPlayers: 1,
-      timerOverrideSeconds: challenge.timerOverrideSeconds ?? null
-    };
-  }
-  return {
-    ...challenge,
-    minPlayers: 2,
-    maxPlayers: 4,
-    timerOverrideSeconds: challenge.timerOverrideSeconds ?? null
-  };
-};
-
 const saveChallenge = () => {
-  const error = validateForm();
+  const error = validateChallenge(form);
   if (error) {
     formErrors.value = error;
     return;
@@ -101,21 +68,6 @@ const deleteChallenge = (id: string) => {
   }
 };
 
-const isValidChallenge = (entry: any): entry is Challenge => {
-  if (!entry || typeof entry !== 'object') return false;
-  return (
-    typeof entry.id === 'string' &&
-    typeof entry.title === 'string' &&
-    typeof entry.description === 'string' &&
-    typeof entry.type === 'string' &&
-    typeof entry.minPlayers === 'number' &&
-    typeof entry.maxPlayers === 'number' &&
-    (entry.timerOverrideSeconds === undefined ||
-      entry.timerOverrideSeconds === null ||
-      typeof entry.timerOverrideSeconds === 'number')
-  );
-};
-
 const onImport = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   if (!target.files?.length) return;
@@ -123,7 +75,7 @@ const onImport = async (event: Event) => {
   const text = await file.text();
   try {
     const payload = JSON.parse(text) as Challenge[];
-    if (!Array.isArray(payload) || !payload.every((item) => isValidChallenge(item))) {
+    if (!Array.isArray(payload) || !payload.every((item) => isValidChallengeEntry(item))) {
       throw new Error('invalid');
     }
     const cleaned = payload.map((challenge) => prepareChallenge(challenge));
@@ -148,12 +100,7 @@ const exportJson = () => {
 
 const handleTimerOverrideInput = (event: Event) => {
   const value = (event.target as HTMLInputElement).value;
-  if (value === '') {
-    form.timerOverrideSeconds = null;
-    return;
-  }
-  const parsed = Number(value);
-  form.timerOverrideSeconds = Number.isFinite(parsed) ? Math.max(5, Math.floor(parsed)) : null;
+  form.timerOverrideSeconds = computeTimerOverride(value);
 };
 
 watch(
