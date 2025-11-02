@@ -5,15 +5,14 @@ import SpriteAvatar from '../components/players/SpriteAvatar.vue';
 import { useGameStore } from '../stores/gameStore';
 import { useAudioEngine } from '../composables/useAudioEngine';
 import LogoImage from '../images/logo.png';
+import { startGameFlow } from './splash.helpers';
 
 const router = useRouter();
 const store = useGameStore();
 const audio = useAudioEngine();
 
 const startGame = async () => {
-  await audio.ensureContext();
-  await audio.startLoop();
-  router.push('/spel');
+  await startGameFlow(audio, router);
 };
 </script>
 

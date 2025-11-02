@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Player } from '../../types/game';
+import { spriteIsImage, toggleSelection } from './winnerSelect.helpers';
 
 const props = defineProps<{
   players: Player[];
@@ -13,18 +14,8 @@ const emit = defineEmits<{
   close: [];
 }>();
 
-const spriteIsImage = (value: string) => value?.startsWith('/') || value?.includes('.') || value?.startsWith('data:');
-
 const toggle = (id: string) => {
-  const exists = props.modelValue.includes(id);
-  if (exists) {
-    emit(
-      'update:modelValue',
-      props.modelValue.filter((value) => value !== id)
-    );
-  } else {
-    emit('update:modelValue', [...props.modelValue, id]);
-  }
+  emit('update:modelValue', toggleSelection(props.modelValue, id));
 };
 </script>
 

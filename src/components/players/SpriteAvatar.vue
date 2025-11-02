@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { spriteIsImage as spriteIsImageHelper } from './spriteAvatar.helpers';
 
 interface Props {
   name: string;
@@ -23,7 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const spriteIsImage = computed(() => {
   const value = props.sprite ?? '';
-  return value.startsWith('/') || value.includes('.') || value.startsWith('data:');
+  return spriteIsImageHelper(value);
 });
 </script>
 

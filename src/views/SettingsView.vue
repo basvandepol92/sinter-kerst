@@ -5,6 +5,7 @@ import AppCard from '../components/ui/AppCard.vue';
 import AppButton from '../components/ui/AppButton.vue';
 import SpriteAvatar from '../components/players/SpriteAvatar.vue';
 import { useGameStore } from '../stores/gameStore';
+import { formatSeedLabel } from './settings.helpers';
 
 const store = useGameStore();
 const router = useRouter();
@@ -17,7 +18,7 @@ const participantModes = [
   { value: 'all', label: 'Iedereen' }
 ] as const;
 
-const seedLabel = computed(() => `Seed: ${store.seedValue}`);
+const seedLabel = computed(() => formatSeedLabel(store.seedValue));
 </script>
 
 <template>
